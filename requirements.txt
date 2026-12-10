@@ -1,0 +1,10 @@
+numpy>=1.24.0
+scipy>=1.10.0
+librosa>=0.10.0
+soundfile>=0.12.1
+tensorflow>=2.13.0
+pyyaml>=6.0
+fastapi>=0.115.0
+uvicorn>=0.30.0
+# opcjonalnie: tagi ID3/Vorbis (tytul/wykonawca)
+# mutagen>=1.47

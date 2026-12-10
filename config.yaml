@@ -1,0 +1,387 @@
+# =============================================================================
+# audio-neural-engine — config.yaml
+#
+# Progi i zakresy wyprowadzone z literatury naukowej (patrz references/papers/).
+# Nie sa to zmierzone dane biometryczne konkretnych sluchaczy - to reguly
+# sluzace do generowania etykiet treningowych (pseudo-etykiet) dla sieci
+# neuronowej, na podstawie korelacji opisanych w publikacjach.
+#
+# Zrodla:
+#   [1] Aparicio-Terres et al. (2025), Front. Hum. Neurosci.
+#       "The strength of neural entrainment to electronic music correlates
+#        with proxies of altered states of consciousness"
+#   [2] Pranjic et al. (2024), Brain Sci.
+#       "From Sound to Movement: Mapping the Neural Mechanisms of
+#        Auditory-Motor Entrainment and Synchronization"
+#   [3] Noda & Noda (2025), Brain Sci.
+#       "The Influence of Music on Mental Health Through Neuroplasticity"
+#   [4] Ravignani & Madison (2017), Front. Psychol.
+#       "The Paradox of Isochrony in the Evolution of Human Rhythm"
+# =============================================================================
+
+# --- Parametry DSP (audio_dsp.py) ---------------------------------------
+dsp:
+  sample_rate: 22050
+  n_fft: 2048
+  hop_length: 512
+  n_mels: 128
+  # Pasmo sub-basu izolowane przez filtr Butterwortha w extract_hilbert_envelope.
+  # UWAGA: to Hz dzwieku (tresc widmowa basu), NIE Hz oscylacji mozgu -
+  # nie mylic z sekcja eeg_bands ponizej.
+  bass_filter:
+    low_hz: 20
+    high_hz: 150
+
+# --- Tempo utworu -> sila synchronizacji neuronalnej (entrainment) ------
+# Trzy niezalezne prace zbiegaja sie na paśmie ~1.6-2 Hz (~100-120 bpm)
+# jako punkcie maksymalnej podatnosci mozgu na rytm.
+tempo_bands:
+  - name: relaxation_parasympathetic
+    bpm_min: 60
+    bpm_max: 80
+    hz_min: 1.0
+    hz_max: 1.33
+    effect: "aktywacja przywspolczulna, sprzyja relaksowi/zasypianiu"
+    source: "[3] Noda & Noda 2025, sec. 3.4.3"
+
+  - name: peak_entrainment_measured
+    bpm: 99
+    hz: 1.65
+    effect: >
+      Najsilniejsza zmierzona synchronizacja EEG (multi-harmonic SNR) oraz
+      najwyzsze odczucia "jednosci" (11D-ASC) w rzeczywistym badaniu EEG
+      na sluchaczach muzyki elektronicznej.
+    source: "[1] Aparicio-Terres et al. 2025, sec. 3.1.1, 3.2.3"
+
+  - name: peak_entrainment_theoretical
+    bpm: 120
+    hz: 2.0
+    effect: "teoretyczny optymalny rytm dla ludzkiej synchronizacji sensomotorycznej"
+    source: "[4] Ravignani & Madison 2017; Will & Berg 2007 (cyt. w [1])"
+
+  - name: optimal_tapping_accuracy
+    bpm: 100
+    hz: 1.67
+    interval_ms: 600
+    interval_range_ms: [200, 1800]
+    effect: "najwyzsza dokladnosc synchronizacji ruchowej (finger-tapping)"
+    source: "[2] Pranjic et al. 2024, sec. 1.1 (cyt. Repp 2005)"
+
+  - name: reduced_entrainment
+    bpm_min: 135
+    bpm_max: 171
+    hz_min: 2.25
+    hz_max: 2.85
+    effect: "wyraznie slabsza synchronizacja EEG i mniej odczuc jednosci"
+    source: "[1] Aparicio-Terres et al. 2025, sec. 3.1.1"
+
+# --- Pasma fal mozgowych (EEG) -------------------------------------------
+# Standardowe definicje pasm oscylacji korowych. NIE mylic z tempo_bands -
+# to inna skala czestotliwosci (aktywnosc neuronalna, nie dzwiek/bpm).
+eeg_bands:
+  delta: { hz_min: 0, hz_max: 4 }
+  theta: { hz_min: 4, hz_max: 7.5 }
+  alpha: { hz_min: 8, hz_max: 13 }
+  beta: { hz_min: 13, hz_max: 30 }
+  gamma: { hz_min: 30, hz_max: null }  # >30 Hz
+  source: "[2] Pranjic et al. 2024, sec. 3.1"
+
+# --- Modulacja pasm EEG przez tempo/charakter muzyki ---------------------
+# Korelacje behawioralne - kierunek efektu, nie twarde progi liczbowe.
+tempo_to_eeg_modulation:
+  slow_tempo_70bpm:
+    effect: "wzrost mocy pasma beta"
+    source: "[2] Pranjic et al. 2024, sec. 3.1 (Stegemoller et al. 2018)"
+  fast_tempo_140bpm:
+    effect: "wzrost mocy pasma alpha"
+    source: "[2] Pranjic et al. 2024, sec. 3.1 (Stegemoller et al. 2018)"
+  activating_music:
+    effect: "obnizenie alpha i beta wzgledem muzyki relaksujacej"
+    source: "[2] Pranjic et al. 2024, sec. 3.1 (Stegemoller et al. 2021)"
+  calming_slow_music:
+    effect: "wzrost alpha/theta - relaks, konsolidacja pamieci"
+    source: "[3] Noda & Noda 2025, sec. 3.1.3"
+  groove_fast_music:
+    effect: "wzrost beta/gamma - uwaga, integracja sensomotoryczna"
+    source: "[3] Noda & Noda 2025, sec. 3.1.3"
+
+# --- Dopamina / uklad nagrody ---------------------------------------------
+dopamine:
+  peak_release_phases: [anticipation_before_musical_peak, musical_peak_itself]
+  peak_release_note: "dwa odrebne, anatomicznie rozne momenty uwalniania dopaminy"
+  peak_release_source: "[3] Noda & Noda 2025, sec. 3.1.2 (cyt. Salimpoor et al. 2011)"
+  predictability_sweet_spot:
+    note: >
+      Umiarkowana, kontrolowana "niespodzianka" (odchylenie od
+      przewidywalnosci) maksymalizuje sygnal dopaminergiczny - ani pelna
+      przewidywalnosc, ani chaos.
+    source: "[3] Noda & Noda 2025, sec. 3.1.1-3.1.2"
+  unpaced_vs_paced_tapping:
+    note: >
+      Kontrintuicyjnie: tapping BEZ zewnetrznego rytmu (self-paced) daje
+      WYZSZA odpowiedz dopaminowa w lewym prazkowiu brzusznym niz tapping
+      z rytmicznym sygnalem audio (RAS). RAS zamiast tego redukuje
+      zmiennosc wiazania receptorow dopaminowych w jadrach podstawy.
+    source: "[2] Pranjic et al. 2024, sec. 3.2 (Koshimori et al. 2019)"
+
+# --- Struktury mozgowe zaangazowane w rytm/ruch (informacyjnie) ----------
+brain_regions:
+  basal_ganglia:
+    role: "wykrywanie i przewidywanie beatu (putamen, globus pallidus); beat-based timing"
+  cerebellum:
+    role: "sledzenie zlozonych/mniej przewidywalnych wzorcow rytmicznych, korekta bledow"
+  sma_premotor_cortex:
+    role: "generowanie wewnetrznego poczucia beatu, planowanie ruchu"
+  eeg_topography: "entrainment najsilniejszy w obszarach fronto-centralnych (SMA + kora czuciowo-ruchowa)"
+  source: "[1] Aparicio-Terres et al. 2025, sec. 4; [2] Pranjic et al. 2024, sec. 4.1"
+
+# --- Tolerancja izochronii (miarowosci rytmu) -----------------------------
+isochrony:
+  detection_threshold_ms: 20
+  detection_threshold_pct: 4
+  note: >
+    Ludzie wykrywaja odchylenia od rownego rytmu rzedu ~20 ms lub 4%
+    interwalu. Przydatne jako prog "jak bardzo stabilny/miarowy" jest
+    rytm w danym fragmencie utworu.
+  source: "[4] Ravignani & Madison 2017"
+
+# =============================================================================
+# ZASTRZEZENIA METODOLOGICZNE
+# - Male proby w cytowanych badaniach (n=8-45 uczestnikow na eksperyment).
+# - Zwiazki maja charakter korelacyjny, nie przyczynowy.
+# - Progi tempa dot. entrainmentu EEG (tempo_bands) i pasma EEG (eeg_bands)
+#   to DWIE ROZNE skale czestotliwosci - nie utozsamiac ich ze soba.
+# - Wartosci ponizej sluza do budowy reguloweg systemu etykietowania
+#   (patrz pamiec projektu: project_labeling_methodology), nie stanowia
+#   zmierzonych danych biometrycznych.
+# =============================================================================
+
+# =============================================================================
+# APLIKACJA (NeuroListen) — analiza, reguly etykietowania, stany, cele sesji
+# =============================================================================
+
+# --- Sciezki i parametry analizy ------------------------------------------
+analysis:
+  audio_dir: data/raw_audio            # tu wrzucasz utwory (wav/mp3/flac/ogg/m4a)
+  cache_dir: data/processed_features   # wyniki analizy (JSON), dataset do treningu
+  sessions_dir: data/sessions          # historia sesji sluchania (JSONL)
+  audio_extensions: [.wav, .mp3, .flac, .ogg, .m4a]
+  auto_analyze: true      # nowe utwory w audio_dir sa analizowane automatycznie w tle
+  context_s: 6.0          # kontekst okna dla regul (tempo, izochronia, niespodzianka)
+  hop_s: 1.0              # krok osi czasu analizy utworu
+  smooth_windows: 5       # srednia ruchoma osi czasu (w oknach), 1 = bez wygladzania
+  live_window_s: 6.0      # dlugosc bufora wysylanego z mikrofonu
+  live_interval_s: 1.5    # co ile sekund analizowac bufor na zywo
+  # Zakres BPM (jak w programach DJ): wykryte tempo jest mnozone/dzielone przez 2,
+  # az trafi do zakresu - usuwa blad "polowy/podwojenia" tempa.
+  bpm_range: [78, 156]
+  # Siatka beatow: jesli faza siatki "plywa" miedzy 30-s fragmentami o wiecej niz
+  # tyle ms, utwor traktowany jest jako o zmiennym tempie (BPM liczony lokalnie).
+  grid_drift_tolerance_ms: 40
+
+# --- Wskazniki -------------------------------------------------------------
+# Kolejnosc = kolejnosc wyjsc glowicy wskaznikow sieci (brain_models.py).
+# RDZEN: synchronizacja z rytmem i to, co ja buduje lub nagradza.
+# KONTEKST: stan afektywny (model 3D Eerola i Vuoskoski 2011: walencja, energia,
+# napiecie) oraz GEMS (Zentner i in. 2008, 9 wymiarow).
+metrics:
+  - { id: entrainment,  group: core }      # synchronizacja z rytmem (oscylator Adlera)
+  - { id: pulse,        group: core }      # wyrazistosc pulsu
+  - { id: bass,         group: core }      # udzial basu
+  - { id: groove,       group: core }      # ochota do ruchu
+  - { id: anticipation, group: core }      # oczekiwanie (narastanie przed szczytem)
+  - { id: tension,      group: core }      # napiecie MUZYCZNE (Farbood 2012)
+  - { id: chills,       group: core }      # dreszcze (frisson)
+  - { id: energy,       group: context }   # pobudzenie energetyczne (Thayer)
+  - { id: tense,        group: context }   # napiecie AFEKTYWNE (tense arousal, Thayer)
+  - { id: valence,      group: context }   # nastroj
+  - { id: gems_wonder,            group: gems }
+  - { id: gems_transcendence,     group: gems }
+  - { id: gems_tenderness,        group: gems }
+  - { id: gems_nostalgia,         group: gems }
+  - { id: gems_peacefulness,      group: gems }
+  - { id: gems_power,             group: gems }
+  - { id: gems_joyful_activation, group: gems }
+  - { id: gems_tension,           group: gems }
+  - { id: gems_sadness,           group: gems }
+
+# --- Model regulowy (pseudo-etykiety) ---------------------------------------
+rule_model:
+  silence_db: -50            # ponizej: brak sygnalu
+  # Glosnosc WZGLEDNA: okno vs mediana ostatnich loudness_ref_s sekund (dB -> 0..1).
+  # Ta sama w trybie pliku i mikrofonu (nie zalezy od normalizacji ani poziomu mikrofonu).
+  loudness_rel_db: [-12, 6]
+  loudness_ref_s: 60
+  centroid_hz: [500, 4000]   # srodek ciezkosci widma -> jasnosc 0..1
+  onset_rate_max: 8          # onsety/s odpowiadajace 1.0
+  onset_delta: 1.5           # prog bezwzgledny detekcji onsetow (jednostki krzywej onset_strength)
+  bass_ref: 1.8              # (~95. percentyl na 2 utworach) udzial basu (obwiednia 20-150 Hz / RMS calosci) odpowiadajacy 1.0
+  tempo_range_bpm: [60, 160] # tempo -> 0..1 (dla energii/nastroju)
+  dissonance_corr: [0.2, 0.8] # 1 - dopasowanie do profilu tonacji -> dysonans 0..1
+  isochrony_span_pct: 16     # odchylenie uderzen od siatki powyzej progu izochronii + span -> 0
+
+  # Synchronizacja z rytmem = parametr porzadku R oscylatora Adlera:
+  #   dphi/dt = d_omega - K sin(phi),  d_omega = 2*pi*(f_beat - f0)
+  # |d_omega| <= K: blokada fazy (R = 1); inaczej poslizg fazy, R = (|d_omega| - sqrt(d_omega^2 - K^2)) / K.
+  # f0 i zakres blokady dobrane do tempo_bands: szczyt 99-120 BPM, wyraznie slabiej 135-171 BPM.
+  adler:
+    f0_hz: 1.8               # czestotliwosc wlasna sluchacza (108 BPM)
+    k_max: 2.6               # rad/s przy pelnym napedzie (zakres blokady ok. +-25 BPM)
+    drive: { pulse: 0.6, bass: 0.4 }   # K = k_max * (wagi * puls, bas)
+    harmonic_k: 0.6          # wzgledne sprzezenie dla blokady 2:1 i 1:2 (polowa/podwojenie tempa)
+
+  # Groove (ochota do ruchu): Janata 2012, Madison 2011, Witek 2014.
+  #   G = w_p*P + w_s*U(S) + w_b*B + w_d*U(D) + w_t*U(tempo),  U(x) = exp(-((x - x*)/sigma)^2)
+  #   P - klarownosc pulsu, S - indeks synkopy LHL (0..1), B - energia basu, D - zdarzenia na beat.
+  #   Odwrocone U: za malo synkopy = nudno, za duzo = chaos (Witek 2014). Optima DO KALIBRACJI.
+  groove:
+    weights: { pulse: 0.30, syncopation: 0.30, bass: 0.20, density: 0.10, tempo: 0.10 }
+    syncopation_streams: { bass: 0.5, full: 0.5 }   # LHL na stopie/basie i na pelnym pasmie
+    syncopation_optimum: 0.35
+    syncopation_width: 0.25
+    density_optimum: 2.0     # zdarzenia na beat (2 = osemki)
+    density_width: 1.5
+    tempo_center_bpm: 115
+    tempo_width_bpm: 30
+
+  anticipation:              # Huron (ITPRA), Salimpoor 2011: narastanie przed szczytem
+    weights: { base: 0.10, buildup: 0.65, brightening: 0.25 }
+    peak_prominence: 8       # wzrost energii uznawany za szczyt muzyczny
+    anticipation_s: 8        # okno antycypacji przed szczytem (tylko analiza pliku)
+
+  tension:                   # Farbood 2012: glosnosc, gestosc, wysokosc/jasnosc, harmonia, narastanie (+ szorstkosc)
+    weights: { loudness: 0.22, onset_rate: 0.13, brightness: 0.13, dissonance: 0.20, roughness: 0.14, buildup: 0.18 }
+
+  chills:                    # Sloboda 1991, Grewe 2007: nagly wzrost glosnosci, nowy glos, szczyt po narastaniu
+    jump_ref_db: 6.0         # skok glosnosci (dB) odpowiadajacy 1.0
+    surprise_ref_db: 6.0     # zmiana barwy (dB) odpowiadajaca 1.0
+    weights: { jump: 0.45, surprise: 0.25, anticipation: 0.30 }
+
+  energy:   { loudness: 0.35, onset_rate: 0.20, brightness: 0.15, tempo: 0.15, bass: 0.15 }
+  valence:  { base: 0.50, mode: 0.25, brightness: 0.15, tempo: 0.15 }
+  # Napiecie afektywne (Schimmack i Grob 2000): dysonans, szorstkosc, niepewnosc tonalna, tryb, jasnosc, glosnosc
+  tense:    { loudness: 0.15, dissonance: 0.25, roughness: 0.20, uncertainty: 0.10, minor: 0.15, brightness: 0.15 }
+
+  # Szorstkosc (Arnal 2015): modulacja obwiedni 30-150 Hz w pasmach krytycznych (przyblizenie 4 pasmami)
+  roughness:
+    bands_hz: [[300, 600], [600, 1200], [1200, 2400], [2400, 4800]]
+    range: [0.04, 0.20]      # glebokosc modulacji -> 0..1 (5 utworow: p5 0,048, p50 0,065, p99 0,204)
+
+  # Zaskoczenie x niepewnosc (Cheung 2019): akordy co segment_s, lancuch Markowa uczony w trakcie utworu
+  expectation:
+    segment_s: 0.5
+    alpha: 0.5               # wygladzenie (prior rownomierny)
+    self_bias: 4.0           # prior: akord zwykle trwa dalej
+
+  # Struktura utworu (Foote 2000): krzywa nowosci, granice sekcji, drop/breakdown, znaczniki dreszczy
+  structure:
+    kernel_s: 8              # polowa jadra szachownicy (s)
+    novelty_prominence: 0.2
+    min_section_s: 8
+    compare_s: 8             # okno porownania energii przed/po granicy
+    drop_delta: 8            # zmiana energii (pkt) uznawana za drop / breakdown
+    chills_threshold: 30     # wskaznik dreszczy powyzej = znacznik
+    chills_min_gap_s: 8
+
+  # GEMS: prototypy w przestrzeni (energia, nastroj, napiecie afektywne) 0..1.
+  # HEURYSTYKA: przyblizenie z kierunkow opisanych dla GEMS, bez walidacji na ocenach sluchaczy.
+  gems:
+    width: 0.25
+    prototypes:
+      wonder:            [0.60, 0.75, 0.30]
+      transcendence:     [0.35, 0.60, 0.25]
+      tenderness:        [0.25, 0.70, 0.15]
+      nostalgia:         [0.30, 0.40, 0.25]
+      peacefulness:      [0.15, 0.65, 0.10]
+      power:             [0.85, 0.55, 0.55]
+      joyful_activation: [0.80, 0.80, 0.30]
+      tension:           [0.65, 0.25, 0.80]
+      sadness:           [0.20, 0.20, 0.35]
+
+# --- Stany (cwiartki energia x nastroj) -------------------------------------
+states:
+  threshold: 50
+  labels:   # [wysokie pobudzenie?, wysoki nastroj?]
+    energia:   { label: Energia,   arousal_high: true,  valence_high: true }
+    napiecie:  { label: Napięcie,  arousal_high: true,  valence_high: false }
+    spokoj:    { label: Spokój,    arousal_high: false, valence_high: true }
+    zadumanie: { label: Zadumanie, arousal_high: false, valence_high: false }
+  confidence: { high_margin: 15, medium_margin: 7 }   # odleglosc od granic cwiartki
+  trend: { lookback_s: 20, min_delta: 5 }
+
+# --- Cele sesji (min = >=, max = <) ------------------------------------------
+session_goals:
+  - { id: skupienie, label: SKUPIENIE, rule: { entrainment: { min: 60 }, energy: { min: 40, max: 70 } } }
+  - { id: relaks,    label: RELAKS,    rule: { energy: { max: 40 }, valence: { min: 50 } } }
+  - { id: energia,   label: ENERGIA,   rule: { energy: { min: 60 }, valence: { min: 50 } } }
+session_gap_min: 30   # przerwa dluzsza niz to = nowa sesja
+
+# --- Siec neuronowa -----------------------------------------------------------
+# Gdy plik istnieje, aplikacja uzywa sieci zamiast regul (python -m src.pipeline train).
+# Siec: trzon CNN-LSTM + glowica wskaznikow + glowica PINN (oscylator Adlera).
+model:
+  path: models/exported/adler_pinn.weights.h5   # + .json z konfiguracja obok
+  window_frames: null  # null = analysis.context_s (6 s = 258 ramek); wejscie sieci = kontekst etykiet
+  epochs: 30
+  batch_size: 32
+  pinn:
+    collocation_points: 64   # punkty czasu w oknie, w ktorych liczone jest residuum Adlera
+    lambda_ode: 1.0          # waga residuum rownania Adlera (znormalizowanego przez d_omega^2 + K^2)
+    lambda_r: 1.0            # waga zgodnosci: synchronizacja z glowicy wskaznikow = R z trajektorii fazy
+    lambda_k: 0.05           # slaby priorytet K z modelu regulowego (stabilizuje trening)
+    warmup_fraction: 0.4     # czesc epok bez skladnika zgodnosci R (najpierw faza musi spelniac Adlera)
+
+# --- DJ USE: dopasowanie utworow do miksowania (src/dj.py) -------------------
+# Heurystyki z praktyki DJ-skiej (miksowanie harmoniczne Camelot, pitch, EQ) i ze
+# wskaznikow aplikacji - nie zmierzona "kompatybilnosc". Wagi do dostrojenia.
+dj:
+  # Wagi jak w projekcie DJ USE: tempo 30% / tonacja 25% / bas 20% / vibe 15% / flow 10%
+  weights: { tempo: 0.30, harmonia: 0.25, bas: 0.20, klimat: 0.15, flow: 0.10 }
+  edge_bars: 16              # intro/outro = pierwsze/ostatnie 16 taktow
+  tempo:
+    perfect_pct: 1.5         # do tylu % zmiany tempa = pelne dopasowanie
+    max_pct: 6.0             # zakres pitcha uznawany za miksowalny (projekt: BPM +-6%)
+    half_double_factor: 0.8  # miks przy polowie/podwojeniu tempa jest trudniejszy
+  key_relations:             # relacje kluczy Camelot -> wynik 0..1
+    same: 1.0
+    adjacent: 0.9            # +-1 na kole (np. 8A -> 9A)
+    relative: 0.85           # ta sama liczba, inna litera (8A <-> 8B)
+    energy_boost: 0.6        # +2 (np. 8A -> 10A)
+    diagonal: 0.5            # +-1 i zmiana litery
+    other: 0.15
+  energy:
+    width: 12                # tolerancja zmiany pobudzenia (punkty)
+    targets: { plynnie: 0, podkrec: 8, wycisz: -8 }
+  flow:                      # ciaglosc rdzenia na przejsciu (outro A -> intro B)
+    weights: { groove: 0.4, entrainment: 0.3, energy: 0.3 }
+    groove_max_diff: 40      # roznica groove (pkt) dajaca wynik 0
+    entrainment_max_diff: 50 # roznica synchronizacji (pkt) dajaca wynik 0
+  bass:
+    max_diff: 0.5            # roznica udzialu basu outro/intro dajaca wynik 0
+    heavy: 0.75              # od tego poziomu bas uznawany za mocny
+  mix_bars: { long: 16-32, medium: 8-16, short: 4-8 }
+
+# --- Kolorowa fala (tryb 3-pasmowy jak w programach DJ) -----------------------
+waveform:
+  rate: 20                 # punktow na sekunde (50 ms)
+  bands_hz: [200, 2000]    # granice: niskie (niebieski) < 200 Hz <= srednie (pomaranczowy) < 2000 Hz <= wysokie (bialy)
+
+# --- Poglebiona analiza groove (src/groove.py): siatka takt x 16 szesnastek x instrument ---
+# Bez separacji sciezek (Demucs - pozniejszy etap): instrumenty z pasm czestotliwosci
+# po rozdzieleniu HPSS na czesc perkusyjna (perc) i harmoniczna (harm). To przyblizenie.
+groove_detail:
+  instruments:                      # kolejnosc = kolejnosc wierszy siatki
+    kick:  { source: perc, band_hz: [30, 120] }
+    snare: { source: perc, band_hz: [180, 2500] }
+    hihat: { source: perc, band_hz: [6000, 10500] }
+    bass:  { source: harm, band_hz: [40, 250] }
+  peak_rel: 0.35          # uderzenie >= peak_rel * 95. percentyl sily uderzen danego instrumentu
+  min_gap_s: 0.06         # minimalny odstep uderzen jednego instrumentu
+  active: 0.3             # sila (0..1) od ktorej komorka siatki liczy sie jako uderzenie
+  phrase_bars: 8          # fraza (bloki do szukania momentow i wzorow)
+  moment_delta: 8         # minimalna zmiana sredniego groove miedzy frazami (pkt 0-100)
+  subdiv_share: 0.12      # udzial uderzen na danym poziomie podzialu, od ktorego utwor "gra" w nim
+  enter_level: 0.08       # aktywnosc instrumentu (udzial komorek z uderzeniem) = obecny
+  exit_level: 0.03        # ... = nieobecny
+  pattern_change: 0.35    # odleglosc kosinusowa wzorow 16-krokowych = zmiana wzoru
+

@@ -1,0 +1,33 @@
+# Python environment
+venv/
+__pycache__/
+*.pyc
+
+# Data and Models (Heavy files)
+data/raw_audio/*
+data/processed_features/*
+data/sessions/*
+models/checkpoints/*
+models/exported/*
+!data/raw_audio/.gitkeep
+!data/processed_features/.gitkeep
+!data/sessions/.gitkeep
+!models/checkpoints/.gitkeep
+!models/exported/.gitkeep
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+*.wav
+*.flac
+*.mp3
+data/
+stems/
+models/*.pt
+models/*.tflite
+.env
+# Frontend (React / Vite)
+web/node_modules/
+web/dist/
